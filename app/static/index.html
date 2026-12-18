@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Routing API — Dispatcher UI</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .header-links { display: flex; gap: 10px; align-items: center; }
+    .btn, button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 13px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn.secondary, button.secondary {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger { background: var(--red); color: #fff; }
+    button.success { background: var(--green); color: #052e16; }
+    button:hover, .btn:hover { opacity: 0.9; }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      gap: 20px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; }
+    .stat-value { font-size: 1.45rem; font-weight: 700; margin-top: 4px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .presets button {
+      font-size: 0.75rem;
+      padding: 5px 9px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.78rem;
+      color: var(--muted);
+      gap: 4px;
+    }
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.88rem;
+    }
+    .checks {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      padding-top: 4px;
+    }
+    .checks label {
+      flex-direction: row;
+      align-items: center;
+      color: var(--text);
+      font-size: 0.85rem;
+      gap: 6px;
+    }
+    .result-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.85rem;
+      display: none;
+    }
+    .result-box.ok { display: block; border-color: var(--green); }
+    .result-box.err { display: block; border-color: var(--red); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge.assigned { background: rgba(56, 189, 248, 0.2); color: var(--accent); }
+    .badge.completed { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+    .badge.cancelled { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+    .badge.yes { background: rgba(34, 197, 94, 0.18); color: var(--green); }
+    .badge.no { background: rgba(148, 163, 184, 0.18); color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    .tabs { display: flex; gap: 8px; }
+    .tabs button.active { background: var(--accent); color: #082f49; }
+    .actions { display: flex; gap: 6px; }
+    .actions button { padding: 4px 8px; font-size: 0.75rem; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Order Routing API — Dispatcher Console</h1>
+    <div class="header-links">
+      <button class="secondary" onclick="refreshAll()">Refresh Data</button>
+      <a class="btn secondary" href="/docs" target="_blank">Swagger /docs</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Service</div>
+        <div class="stat-value" id="stat-status">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Drivers Available</div>
+        <div class="stat-value" id="stat-drivers">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Trucks Available</div>
+        <div class="stat-value" id="stat-trucks">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Open Assignments</div>
+        <div class="stat-value" id="stat-open">—</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <section class="panel">
+        <h2>Route an Order</h2>
+        <div class="presets">
+          <button type="button" class="secondary" onclick="loadPreset('blr_express')">BLR Express</button>
+          <button type="button" class="secondary" onclick="loadPreset('del_hazmat')">DEL Hazmat</button>
+          <button type="button" class="secondary" onclick="loadPreset('bom_reefer')">BOM Reefer</button>
+          <button type="button" class="secondary" onclick="loadPreset('too_heavy')">Too Heavy (422)</button>
+          <button type="button" class="secondary" onclick="loadPreset('far_pickup')">Out of Range (422)</button>
+        </div>
+        <form id="route-form" class="form-grid" onsubmit="submitOrder(event)">
+          <label>Order ID <input id="order_id" required value="ORD-UI-01" /></label>
+          <label>Customer <input id="customer" required value="Customer 01" /></label>
+          <label>Pickup Lat <input id="pickup_lat" type="number" step="any" required value="12.98" /></label>
+          <label>Pickup Lon <input id="pickup_lon" type="number" step="any" required value="77.60" /></label>
+          <label>Drop Lat <input id="drop_lat" type="number" step="any" required value="13.05" /></label>
+          <label>Drop Lon <input id="drop_lon" type="number" step="any" required value="77.65" /></label>
+          <label>Weight (kg) <input id="weight_kg" type="number" step="any" required value="450" /></label>
+          <label>Volume (m³) <input id="volume_m3" type="number" step="any" required value="2.2" /></label>
+          <label>Priority
+            <select id="priority">
+              <option value="standard">standard</option>
+              <option value="express">express</option>
+            </select>
+          </label>
+          <div></div>
+          <div class="checks">
+            <label><input id="temp_controlled" type="checkbox" /> Temp Controlled</label>
+            <label><input id="hazmat" type="checkbox" /> Hazmat</label>
+          </div>
+          <div style="grid-column: 1 / -1; margin-top: 4px;">
+            <button type="submit">Route Order</button>
+          </div>
+        </form>
+        <div id="route-result" class="result-box"></div>
+      </section>
+
+      <section class="panel">
+        <h2>
+          <span>Assignments</span>
+          <select id="assignment-filter" onchange="loadAssignments()" style="font-size:0.8rem;padding:4px 8px;">
+            <option value="">All statuses</option>
+            <option value="assigned">assigned</option>
+            <option value="completed">completed</option>
+            <option value="cancelled">cancelled</option>
+          </select>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Depot</th>
+                <th>Driver</th>
+                <th>Truck</th>
+                <th>Trip</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="assignments-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>
+        <span class="tabs">
+          <button id="tab-drivers" class="active" onclick="switchTab('drivers')">Drivers</button>
+          <button id="tab-trucks" class="secondary" onclick="switchTab('trucks')">Trucks</button>
+        </span>
+        <label style="flex-direction:row;align-items:center;gap:6px;font-size:0.82rem;color:var(--text);">
+          <input type="checkbox" id="available-only" onchange="loadFleet()" /> Available only
+        </label>
+      </h2>
+      <div class="table-wrap">
+        <table id="fleet-table"></table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentTab = "drivers";
+    let presetCounter = 1;
+
+    const PRESETS = {
+      blr_express: {
+        customer: "Customer BLR",
+        pickup_lat: 12.98, pickup_lon: 77.60,
+        drop_lat: 13.06, drop_lon: 77.67,
+        weight_kg: 450, volume_m3: 2.2,
+        priority: "express", temp_controlled: false, hazmat: false
+      },
+      del_hazmat: {
+        customer: "Customer DEL",
+        pickup_lat: 28.62, pickup_lon: 77.21,
+        drop_lat: 28.70, drop_lon: 77.30,
+        weight_kg: 800, volume_m3: 4.0,
+        priority: "standard", temp_controlled: false, hazmat: true
+      },
+      bom_reefer: {
+        customer: "Customer BOM",
+        pickup_lat: 19.08, pickup_lon: 72.88,
+        drop_lat: 19.18, drop_lon: 72.95,
+        weight_kg: 1200, volume_m3: 6.5,
+        priority: "standard", temp_controlled: true, hazmat: false
+      },
+      too_heavy: {
+        customer: "Customer Heavy",
+        pickup_lat: 28.61, pickup_lon: 77.21,
+        drop_lat: 28.70, drop_lon: 77.10,
+        weight_kg: 9000, volume_m3: 30.0,
+        priority: "standard", temp_controlled: false, hazmat: false
+      },
+      far_pickup: {
+        customer: "Customer Far",
+        pickup_lat: 23.02, pickup_lon: 72.57,
+        drop_lat: 23.10, drop_lon: 72.65,
+        weight_kg: 300, volume_m3: 1.5,
+        priority: "standard", temp_controlled: false, hazmat: false
+      }
+    };
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      presetCounter += 1;
+      document.getElementById("order_id").value = `ORD-UI-${String(presetCounter).padStart(2, "0")}`;
+      document.getElementById("customer").value = p.customer;
+      document.getElementById("pickup_lat").value = p.pickup_lat;
+      document.getElementById("pickup_lon").value = p.pickup_lon;
+      document.getElementById("drop_lat").value = p.drop_lat;
+      document.getElementById("drop_lon").value = p.drop_lon;
+      document.getElementById("weight_kg").value = p.weight_kg;
+      document.getElementById("volume_m3").value = p.volume_m3;
+      document.getElementById("priority").value = p.priority;
+      document.getElementById("temp_controlled").checked = p.temp_controlled;
+      document.getElementById("hazmat").checked = p.hazmat;
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/health");
+      const h = await res.json();
+      document.getElementById("stat-status").textContent = h.status.toUpperCase();
+      document.getElementById("stat-drivers").textContent = `${h.drivers_available} / ${h.drivers_total}`;
+      document.getElementById("stat-trucks").textContent = `${h.trucks_available} / ${h.trucks_total}`;
+      document.getElementById("stat-open").textContent = h.open_assignments;
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      const box = document.getElementById("route-result");
+      const payload = {
+        order_id: document.getElementById("order_id").value.trim(),
+        customer: document.getElementById("customer").value.trim(),
+        pickup_lat: parseFloat(document.getElementById("pickup_lat").value),
+        pickup_lon: parseFloat(document.getElementById("pickup_lon").value),
+        drop_lat: parseFloat(document.getElementById("drop_lat").value),
+        drop_lon: parseFloat(document.getElementById("drop_lon").value),
+        weight_kg: parseFloat(document.getElementById("weight_kg").value),
+        volume_m3: parseFloat(document.getElementById("volume_m3").value),
+        priority: document.getElementById("priority").value,
+        temp_controlled: document.getElementById("temp_controlled").checked,
+        hazmat: document.getElementById("hazmat").checked
+      };
+
+      const res = await fetch("/orders/route", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        box.className = "result-box ok";
+        box.innerHTML = `
+          <div><strong>Routed ${data.order_id}</strong> ${data.idempotent_replay ? '<span class="badge assigned">idempotent replay</span>' : ''}</div>
+          <div style="margin-top:6px;">
+            <strong>Depot:</strong> ${data.depot} &nbsp;|&nbsp;
+            <strong>Driver:</strong> ${data.driver.driver_id} (${data.driver.name}, ★${data.driver.rating}) &nbsp;|&nbsp;
+            <strong>Truck:</strong> ${data.truck.truck_id} (${data.truck.type})
+          </div>
+          <div style="margin-top:4px;">
+            <strong>Distance:</strong> ${data.total_distance_km} km &nbsp;|&nbsp;
+            <strong>Est. Hours:</strong> ${data.estimated_hours}h &nbsp;|&nbsp;
+            <strong>Score:</strong> ${data.score}
+          </div>
+          <div class="muted" style="margin-top:6px;"><strong>Reason:</strong> ${data.reason}</div>
+        `;
+      } else {
+        box.className = "result-box err";
+        const detail = data.detail;
+        if (detail && detail.blocking_reasons) {
+          box.innerHTML = `
+            <div><strong>Cannot Route ${detail.order_id}</strong> (${res.status})</div>
+            <ul style="margin:6px 0 0 18px;padding:0;">
+              ${detail.blocking_reasons.map(r => `<li>${r}</li>`).join("")}
+            </ul>
+          `;
+        } else {
+          box.innerHTML = `<strong>Validation Error (${res.status}):</strong><pre style="white-space:pre-wrap;margin:6px 0 0;">${JSON.stringify(data, null, 2)}</pre>`;
+        }
+      }
+      await refreshAll();
+    }
+
+    async function loadAssignments() {
+      const filter = document.getElementById("assignment-filter").value;
+      const url = filter ? `/assignments?status=${encodeURIComponent(filter)}` : "/assignments";
+      const res = await fetch(url);
+      const rows = await res.json();
+      const tbody = document.getElementById("assignments-body");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="muted">No assignments yet. Route an order on the left.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(a => `
+        <tr>
+          <td><strong>${a.order_id}</strong><br><span class="muted">${a.priority}</span></td>
+          <td>${a.depot}</td>
+          <td>${a.driver.driver_id}<br><span class="muted">${a.driver.name}</span></td>
+          <td>${a.truck.truck_id}<br><span class="muted">${a.truck.type}</span></td>
+          <td>${a.total_distance_km} km<br><span class="muted">${a.estimated_hours}h</span></td>
+          <td><span class="badge ${a.status}">${a.status}</span></td>
+          <td>
+            ${a.status === "assigned" ? `
+              <div class="actions">
+                <button class="success" onclick="completeAssignment('${a.order_id}')">Complete</button>
+                <button class="danger" onclick="cancelAssignment('${a.order_id}')">Cancel</button>
+              </div>
+            ` : '<span class="muted">—</span>'}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function completeAssignment(orderId) {
+      await fetch(`/assignments/${encodeURIComponent(orderId)}/complete`, { method: "POST" });
+      await refreshAll();
+    }
+
+    async function cancelAssignment(orderId) {
+      await fetch(`/assignments/${encodeURIComponent(orderId)}`, { method: "DELETE" });
+      await refreshAll();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById("tab-drivers").className = tab === "drivers" ? "active" : "secondary";
+      document.getElementById("tab-trucks").className = tab === "trucks" ? "active" : "secondary";
+      loadFleet();
+    }
+
+    async function loadFleet() {
+      const avail = document.getElementById("available-only").checked;
+      const url = `/${currentTab}?available_only=${avail}`;
+      const res = await fetch(url);
+      const rows = await res.json();
+      const table = document.getElementById("fleet-table");
+
+      if (currentTab === "drivers") {
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>ID</th><th>Name</th><th>Depot</th><th>Licence</th>
+              <th>Hazmat</th><th>Hours Today</th><th>On Duty</th><th>Rating</th><th>Assigned Order</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(d => `
+              <tr>
+                <td><strong>${d.driver_id}</strong></td>
+                <td>${d.name}</td>
+                <td>${d.depot}</td>
+                <td>${d.licence_class}</td>
+                <td><span class="badge ${d.hazmat_certified ? 'yes' : 'no'}">${d.hazmat_certified}</span></td>
+                <td>${d.hours_driven_today}h</td>
+                <td><span class="badge ${d.on_duty ? 'yes' : 'no'}">${d.on_duty}</span></td>
+                <td>★ ${d.rating}</td>
+                <td>${d.assigned_order_id || '<span class="muted">—</span>'}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        `;
+      } else {
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>ID</th><th>Type</th><th>Depot</th><th>Max kg</th><th>Max m³</th>
+              <th>GVW kg</th><th>Reefer</th><th>Hazmat</th><th>Status</th><th>Assigned Order</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(t => `
+              <tr>
+                <td><strong>${t.truck_id}</strong></td>
+                <td>${t.type}</td>
+                <td>${t.depot}</td>
+                <td>${t.capacity_kg}</td>
+                <td>${t.capacity_m3}</td>
+                <td>${t.gvw_kg}</td>
+                <td><span class="badge ${t.refrigerated ? 'yes' : 'no'}">${t.refrigerated}</span></td>
+                <td><span class="badge ${t.hazmat_approved ? 'yes' : 'no'}">${t.hazmat_approved}</span></td>
+                <td><span class="badge ${t.status === 'available' ? 'yes' : 'cancelled'}">${t.status}</span></td>
+                <td>${t.assigned_order_id || '<span class="muted">—</span>'}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        `;
+      }
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadHealth(), loadAssignments(), loadFleet()]);
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
